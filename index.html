@@ -1,0 +1,1241 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CineVault | Neural Database</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Outfit', 'sans-serif'],
+                        mono: ['Space Grotesk', 'monospace'],
+                    },
+                    colors: {
+                        obsidian: '#050505',
+                        neon: '#00f3ff',
+                        plasma: '#bc13fe',
+                        success: '#00ff9d',
+                        alert: '#ff003c',
+                        youtube: '#ff0000'
+                    },
+                    animation: {
+                        'pulse-slow': 'pulse 4s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                        'slide-up': 'slideUp 0.3s ease-out forwards',
+                        'blink': 'blink 1s step-end infinite',
+                        'glitch': 'glitch 1s linear infinite',
+                        'spin-slow': 'spin 3s linear infinite',
+                        'bounce-slight': 'bounceSlight 2s infinite',
+                        'float': 'float 3s ease-in-out infinite',
+                        'shimmer': 'shimmer 2s linear infinite',
+                    },
+                    keyframes: {
+                        slideUp: {
+                            '0%': { transform: 'translateY(20px)', opacity: '0' },
+                            '100%': { transform: 'translateY(0)', opacity: '1' },
+                        },
+                        blink: {
+                            '0%, 100%': { opacity: '1' },
+                            '50%': { opacity: '0' }
+                        },
+                        glitch: {
+                            '2%, 64%': { transform: 'translate(2px,0) skew(0deg)' },
+                            '4%, 60%': { transform: 'translate(-2px,0) skew(0deg)' },
+                            '62%': { transform: 'translate(0,0) skew(5deg)' },
+                        },
+                        bounceSlight: {
+                            '0%, 100%': { transform: 'translateY(0)' },
+                            '50%': { transform: 'translateY(-10px)' }
+                        },
+                        float: {
+                            '0%, 100%': { transform: 'translateY(0)' },
+                            '50%': { transform: 'translateY(-6px)' }
+                        },
+                        shimmer: {
+                            '0%': { transform: 'translateX(-100%)' },
+                            '100%': { transform: 'translateX(100%)' }
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #050505; }
+        ::-webkit-scrollbar-thumb { background: #333; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #bc13fe; }
+
+        body { 
+            background-color: #050505; 
+            color: #e5e5e5;
+            overflow-x: hidden;
+            cursor: crosshair;
+        }
+
+        /* Glitch Effect Class */
+        .glitch-text {
+            position: relative;
+        }
+        .glitch-text::before,
+        .glitch-text::after {
+            content: attr(data-text);
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+        .glitch-text::before {
+            left: 2px;
+            text-shadow: -1px 0 #ff003c;
+            clip-path: inset(24% 0 29% 0);
+            animation: glitch 2.5s infinite linear alternate-reverse;
+        }
+        .glitch-text::after {
+            left: -2px;
+            text-shadow: -1px 0 #00f3ff;
+            clip-path: inset(54% 0 21% 0);
+            animation: glitch 3s infinite linear alternate-reverse;
+        }
+
+        /* Glassmorphism Classes */
+        .glass-panel {
+            background: rgba(10, 10, 15, 0.8);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.5);
+        }
+
+        .glass-input {
+            background: rgba(0, 0, 0, 0.6);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: white;
+            transition: all 0.3s ease;
+        }
+        .glass-input:focus {
+            border-color: #00f3ff;
+            box-shadow: 0 0 20px rgba(0, 243, 255, 0.2);
+            outline: none;
+        }
+
+        /* 3D Tilt Card Effect */
+        .movie-card-container { perspective: 1200px; }
+        .movie-card {
+            transition: transform 0.1s ease, box-shadow 0.3s ease;
+            transform-style: preserve-3d;
+        }
+        .movie-card:hover {
+            z-index: 20;
+            box-shadow: 0 30px 60px rgba(0,0,0,0.9), 0 0 30px rgba(0, 243, 255, 0.2);
+        }
+        
+        /* Star Rating Logic */
+        .star-rating-input { display: flex; flex-direction: row-reverse; justify-content: flex-end; gap: 4px; }
+        .star-rating-input input { display: none; }
+        .star-rating-input label { color: #4b5563; font-size: 1.5rem; cursor: pointer; transition: all 0.2s; }
+        .star-rating-input input:checked ~ label,
+        .star-rating-input label:hover,
+        .star-rating-input label:hover ~ label { color: #fbbf24; text-shadow: 0 0 15px rgba(251, 191, 36, 0.8); transform: scale(1.2); }
+
+        /* Load Animation */
+        .stagger-in { opacity: 0; animation: slideUp 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) forwards; }
+        
+        /* Audio visualizer bar animation */
+        .sound-bar {
+            animation: sound 0.5s infinite ease-in-out alternate;
+        }
+        @keyframes sound { 0% { height: 20%; } 100% { height: 100%; } }
+
+        /* --- RABBIT ANIMATIONS --- */
+        @keyframes earWiggleLeft { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(5deg); } }
+        @keyframes earWiggleRight { 0%, 100% { transform: rotate(5deg); } 50% { transform: rotate(-5deg); } }
+        @keyframes noseTwitch { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.1); } }
+        @keyframes popIn { 0% { transform: scale(0); opacity: 0; } 60% { transform: scale(1.1); opacity: 1; } 100% { transform: scale(1); opacity: 1; } }
+
+        .rabbit-pop { animation: popIn 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
+        .ear-left { transform-origin: 35px 45px; animation: earWiggleLeft 2s ease-in-out infinite; }
+        .ear-right { transform-origin: 65px 45px; animation: earWiggleRight 2s ease-in-out infinite; animation-delay: 0.2s; }
+        .nose { transform-origin: center; animation: noseTwitch 1s ease-in-out infinite; }
+        .welcome-pop { animation: popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; opacity: 0; animation-delay: 0.8s; animation-fill-mode: forwards; }
+
+    </style>
+</head>
+<body class="antialiased min-h-screen relative selection:bg-neon selection:text-black">
+
+    <!-- RABBIT WELCOME OVERLAY -->
+    <div id="rabbitOverlay" class="fixed inset-0 bg-black z-[200] flex flex-col items-center justify-center transition-opacity duration-1000">
+        <div class="relative flex flex-col items-center justify-center">
+             <div class="mb-4 bg-white text-black px-6 py-3 rounded-2xl rounded-bl-none font-mono font-bold text-xl shadow-[0_0_20px_rgba(255,255,255,0.8)] welcome-pop relative">
+                WELCOME!
+                <div class="absolute -bottom-2 left-4 w-4 h-4 bg-white rotate-45"></div>
+             </div>
+             <svg class="w-40 h-40 md:w-56 md:h-56 text-white drop-shadow-[0_0_25px_rgba(255,255,255,0.4)] rabbit-pop" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+                 <g class="animate-bounce-slight">
+                     <path class="ear-left" d="M35 45 C 35 45, 20 5, 30 5 C 40 5, 45 40, 45 45" fill="currentColor" stroke="white" stroke-width="2"/>
+                     <path class="ear-right" d="M65 45 C 65 45, 80 5, 70 5 C 60 5, 55 40, 55 45" fill="currentColor" stroke="white" stroke-width="2"/>
+                     <circle cx="50" cy="60" r="22" fill="currentColor" stroke="white" stroke-width="2"/>
+                     <circle cx="38" cy="62" r="3" fill="#ffccdd" opacity="0.6"/>
+                     <circle cx="62" cy="62" r="3" fill="#ffccdd" opacity="0.6"/>
+                     <ellipse cx="42" cy="56" rx="2.5" ry="3.5" fill="black" class="animate-blink"/>
+                     <ellipse cx="58" cy="56" rx="2.5" ry="3.5" fill="black" class="animate-blink"/>
+                     <path class="nose" d="M48 63 L52 63 L50 66 Z" fill="#ff99cc"/>
+                     <path d="M48 68 Q50 70 52 68" stroke="black" stroke-width="1.5" stroke-linecap="round"/>
+                 </g>
+             </svg>
+             
+             <!-- QUOTE ADDED HERE -->
+             <div class="mt-6 text-neon font-mono text-xs tracking-[0.3em] animate-pulse opacity-80 uppercase">
+                 "Follow the white rabbit."
+             </div>
+
+        </div>
+    </div>
+    
+    <!-- BACKGROUND CANVAS (PARTICLES) -->
+    <canvas id="bgCanvas" class="fixed inset-0 z-0 pointer-events-none"></canvas>
+
+    <!-- Main App Container -->
+    <div class="relative z-10 max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 pb-20 pt-8">
+        
+        <!-- Header -->
+        <header class="flex flex-col xl:flex-row justify-between items-center gap-8 mb-12 relative">
+            <div class="absolute top-0 right-0 xl:-top-8 xl:right-0 z-50">
+                <button id="soundToggle" onclick="toggleSound()" class="flex items-center gap-2 text-[10px] font-mono uppercase text-gray-500 hover:text-neon transition-colors group">
+                    <div class="flex items-end gap-[2px] h-3">
+                        <div class="w-[2px] bg-gray-500 group-hover:bg-neon h-[30%] sound-bar-visual"></div>
+                        <div class="w-[2px] bg-gray-500 group-hover:bg-neon h-[60%] sound-bar-visual"></div>
+                        <div class="w-[2px] bg-gray-500 group-hover:bg-neon h-[100%] sound-bar-visual"></div>
+                    </div>
+                    <span id="soundText">AUDIO: OFF</span>
+                </button>
+            </div>
+
+            <div class="text-center xl:text-left relative group cursor-default">
+                <div class="absolute -inset-10 bg-gradient-to-r from-neon via-purple-500 to-plasma opacity-0 group-hover:opacity-10 blur-3xl transition duration-1000"></div>
+                <div class="relative">
+                    <div class="flex items-center gap-3 justify-center xl:justify-start mb-2">
+                        <div class="relative w-3 h-3">
+                            <div class="absolute inset-0 bg-alert rounded-full animate-ping opacity-75"></div>
+                            <div class="relative w-3 h-3 bg-alert rounded-full"></div>
+                        </div>
+                        <h2 class="text-[10px] font-mono tracking-[0.4em] text-gray-400 uppercase">Classified Database</h2>
+                    </div>
+                    <h1 class="text-6xl md:text-8xl font-black text-white tracking-tighter leading-none glitch-text" data-text="CINEVAULT">
+                        CINE<span class="text-transparent bg-clip-text bg-gradient-to-r from-neon to-plasma">VAULT</span>
+                    </h1>
+                    <p class="text-gray-400 mt-2 font-mono text-sm tracking-wide">
+                        OPERATOR: <span class="text-neon border-b border-neon/30 pb-0.5">SHAD-KAWA-JALAL</span>
+                    </p>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap gap-4 justify-center items-center">
+                 <button onclick="randomPick()" onmouseenter="playHover()" class="group relative px-8 py-4 rounded-xl bg-black border border-white/10 overflow-hidden transition-all hover:border-plasma/50 hover:shadow-[0_0_30px_rgba(188,19,254,0.4)]">
+                    <div class="absolute inset-0 bg-plasma/10 translate-y-full group-hover:translate-y-0 transition-transform duration-300"></div>
+                    <span class="relative flex items-center gap-3 text-white font-bold tracking-wider">
+                        <svg class="w-5 h-5 text-plasma animate-spin-slow" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
+                        FLUX RANDOMIZER
+                    </span>
+                </button>
+                
+                <div class="flex gap-2">
+                    <button id="importBtn" onmouseenter="playHover()" class="px-5 py-3 rounded-xl glass-panel text-[10px] font-mono uppercase tracking-widest hover:bg-neon/10 hover:text-neon transition-colors border-white/5">
+                        Import Data
+                    </button>
+                    <button id="exportBtn" onmouseenter="playHover()" class="px-5 py-3 rounded-xl glass-panel text-[10px] font-mono uppercase tracking-widest hover:bg-plasma/10 hover:text-plasma transition-colors border-white/5">
+                        Export Data
+                    </button>
+                </div>
+                <input type="file" id="importFile" class="hidden" accept=".json">
+            </div>
+        </header>
+
+        <!-- Command Center (Static) -->
+        <div class="relative z-40 mb-12 transform transition-all duration-300" id="commandBar">
+            <div class="glass-panel rounded-2xl p-2 md:p-3 shadow-2xl flex flex-col xl:flex-row gap-3 items-center border border-white/10 bg-[#050505] relative overflow-hidden">
+                <div class="absolute inset-x-0 bottom-0 h-[1px] bg-gradient-to-r from-transparent via-neon to-transparent opacity-50"></div>
+                
+                <!-- Search with Voice AI -->
+                <div class="relative w-full xl:w-96 group">
+                    <svg class="w-5 h-5 text-gray-500 absolute top-1/2 left-4 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                    <input type="text" id="searchInput" placeholder="Search database..." class="w-full pl-12 pr-12 py-3 rounded-xl bg-black/40 border border-white/10 focus:border-neon focus:shadow-[0_0_15px_rgba(0,243,255,0.2)] text-sm text-white placeholder-gray-600 outline-none transition-all font-mono">
+                    <button id="voiceBtn" onclick="startVoiceSearch()" class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-neon transition-colors p-1 rounded-full hover:bg-white/5">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"/></svg>
+                    </button>
+                </div>
+
+                <!-- Filters & Sort -->
+                <div class="flex flex-1 w-full gap-2 overflow-x-auto pb-2 xl:pb-0 scrollbar-hide">
+                    <select id="genreSelect" onmouseenter="playHover()" class="bg-black/40 text-white text-xs font-mono uppercase border border-white/10 rounded-xl px-4 py-3 outline-none focus:border-neon cursor-pointer min-w-[140px] hover:bg-white/5 transition-colors">
+                        <option value="all">:: All Genres ::</option>
+                        <option value="Action">Action</option>
+                        <option value="Adventure">Adventure</option>
+                        <option value="Animation">Animation</option>
+                        <option value="Comedy">Comedy</option>
+                        <option value="Crime">Crime</option>
+                        <option value="Documentary">Documentary</option>
+                        <option value="Drama">Drama</option>
+                        <option value="Fantasy">Fantasy</option>
+                        <option value="Horror">Horror</option>
+                        <option value="Musical">Musical</option>
+                        <option value="Mystery">Mystery</option>
+                        <option value="Romance">Romance</option>
+                        <option value="Sci-Fi">Sci-Fi</option>
+                        <option value="Sport">Sport</option>
+                        <option value="Thriller">Thriller</option>
+                        <option value="Western">Western</option>
+                    </select>
+
+                    <select id="sortSelect" onmouseenter="playHover()" class="bg-black/40 text-white text-xs font-mono uppercase border border-white/10 rounded-xl px-4 py-3 outline-none focus:border-plasma cursor-pointer min-w-[140px] hover:bg-white/5 transition-colors">
+                        <option value="newest_added">Date Added (New)</option>
+                        <option value="year_desc">Release Year</option>
+                        <option value="rating_desc">Highest Rated</option>
+                        <option value="title_asc">Alphabetical (A-Z)</option>
+                    </select>
+
+                    <select id="statusSelect" onmouseenter="playHover()" class="bg-black/40 text-white text-xs font-mono uppercase border border-white/10 rounded-xl px-4 py-3 outline-none focus:border-success cursor-pointer min-w-[140px] hover:bg-white/5 transition-colors">
+                        <option value="all">:: All Status ::</option>
+                        <option value="watched">Watched</option>
+                        <option value="watchlist">Watchlist</option>
+                    </select>
+                </div>
+
+                <!-- Add Button -->
+                <button onclick="toggleModal('addModal')" onmouseenter="playHover()" class="w-full xl:w-auto bg-white hover:bg-neon hover:scale-105 text-black font-black py-3 px-8 rounded-xl transition-all duration-300 shadow-lg flex items-center justify-center gap-2 whitespace-nowrap">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+                    NEW ENTRY
+                </button>
+            </div>
+            
+            <!-- Type Filters -->
+             <div id="filter-container" class="flex justify-center xl:justify-start gap-3 mt-4 overflow-x-auto pb-2 scrollbar-hide px-2">
+                <button data-filter="all" onmouseenter="playHover()" class="filter-btn active px-6 py-1.5 rounded-full border border-white/10 bg-black/40 text-[10px] font-mono uppercase tracking-widest hover:bg-neon/10 hover:border-neon/50 hover:text-white transition-all text-gray-400">All</button>
+                <button data-filter="movie" onmouseenter="playHover()" class="filter-btn px-6 py-1.5 rounded-full border border-white/10 bg-black/40 text-[10px] font-mono uppercase tracking-widest hover:bg-neon/10 hover:border-neon/50 hover:text-white transition-all text-gray-400">Movies</button>
+                <button data-filter="series" onmouseenter="playHover()" class="filter-btn px-6 py-1.5 rounded-full border border-white/10 bg-black/40 text-[10px] font-mono uppercase tracking-widest hover:bg-neon/10 hover:border-neon/50 hover:text-white transition-all text-gray-400">Series</button>
+                <button data-filter="animation" onmouseenter="playHover()" class="filter-btn px-6 py-1.5 rounded-full border border-white/10 bg-black/40 text-[10px] font-mono uppercase tracking-widest hover:bg-neon/10 hover:border-neon/50 hover:text-white transition-all text-gray-400">Anime</button>
+            </div>
+        </div>
+
+        <!-- Movie Grid -->
+        <div id="movieCollection" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-6 md:gap-8 perspective-container">
+            <!-- Content Injected via JS -->
+        </div>
+        
+        <!-- Stats Dashboard -->
+        <div class="mt-20 border-t border-white/10 pt-10 relative">
+             <div class="absolute -top-[1px] left-0 w-32 h-[1px] bg-neon"></div>
+             <h3 class="text-xs font-mono text-gray-500 uppercase tracking-[0.3em] mb-6 flex items-center gap-2"><div class="w-2 h-2 bg-gray-500 rounded-full"></div> Analytics</h3>
+             <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
+                 <div class="glass-panel p-6 rounded-2xl text-center group hover:border-neon/30 transition-colors">
+                     <div class="text-3xl font-bold text-white mb-1 group-hover:text-neon transition-colors" id="statTotal">0</div>
+                     <div class="text-xs text-gray-400 font-mono uppercase">Total Entries</div>
+                 </div>
+                 <div class="glass-panel p-6 rounded-2xl text-center group hover:border-success/30 transition-colors">
+                     <div class="text-3xl font-bold text-success mb-1" id="statWatched">0</div>
+                     <div class="text-xs text-gray-400 font-mono uppercase">Watched</div>
+                 </div>
+                 <div class="glass-panel p-6 rounded-2xl text-center group hover:border-plasma/30 transition-colors">
+                     <div class="text-3xl font-bold text-plasma mb-1" id="statWatchlist">0</div>
+                     <div class="text-xs text-gray-400 font-mono uppercase">Watchlist</div>
+                 </div>
+                  <div class="glass-panel p-6 rounded-2xl text-center group hover:border-yellow-400/30 transition-colors">
+                     <div class="text-3xl font-bold text-yellow-400 mb-1" id="statAvgRating">0.0</div>
+                     <div class="text-xs text-gray-400 font-mono uppercase">Avg Rating</div>
+                 </div>
+             </div>
+
+             <!-- Breakdown by Type -->
+             <div class="grid grid-cols-3 gap-4">
+                 <div class="glass-panel p-4 rounded-2xl text-center group hover:border-white/20 transition-colors">
+                     <div class="text-2xl font-bold text-gray-200 mb-1" id="statTypeMovie">0</div>
+                     <div class="text-[10px] text-gray-500 font-mono uppercase tracking-wider">Movies</div>
+                 </div>
+                 <div class="glass-panel p-4 rounded-2xl text-center group hover:border-white/20 transition-colors">
+                     <div class="text-2xl font-bold text-gray-200 mb-1" id="statTypeSeries">0</div>
+                     <div class="text-[10px] text-gray-500 font-mono uppercase tracking-wider">Series</div>
+                 </div>
+                 <div class="glass-panel p-4 rounded-2xl text-center group hover:border-white/20 transition-colors">
+                     <div class="text-2xl font-bold text-gray-200 mb-1" id="statTypeAnime">0</div>
+                     <div class="text-[10px] text-gray-500 font-mono uppercase tracking-wider">Anime</div>
+                 </div>
+             </div>
+        </div>
+
+        <!-- Empty State -->
+        <div id="emptyState" class="hidden flex flex-col items-center justify-center py-32 opacity-50">
+            <div class="relative mb-6">
+                <div class="absolute inset-0 bg-neon blur-2xl opacity-20"></div>
+                <svg class="w-24 h-24 text-gray-700 relative z-10" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1" d="M7 4v16M17 4v16M3 8h4m10 0h4M3 12h18M3 16h4m10 0h4M4 20h16a1 1 0 001-1V5a1 1 0 00-1-1H4a1 1 0 00-1 1v14a1 1 0 001 1z"/></svg>
+            </div>
+            <p class="text-2xl font-mono text-gray-500 tracking-widest">NO_DATA_FOUND</p>
+            <p class="text-sm text-gray-600 mt-2 font-mono">System initialized. Awaiting input.</p>
+        </div>
+    </div>
+
+    <!-- ADD/EDIT MODAL -->
+    <div id="addModal" class="fixed inset-0 z-50 hidden transition-opacity duration-300">
+        <div class="absolute inset-0 bg-black/90 backdrop-blur-sm" onclick="toggleModal('addModal')"></div>
+        <div class="absolute inset-0 flex items-center justify-center p-4">
+            <div class="glass-panel w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-3xl relative animate-slide-up border border-neon/20 shadow-[0_0_50px_rgba(0,0,0,0.8)]">
+                <div class="sticky top-0 bg-[#0a0a0f]/95 backdrop-blur-xl p-6 border-b border-white/10 flex justify-between items-center z-10">
+                    <div class="flex items-center gap-3">
+                        <div class="w-1.5 h-6 bg-neon shadow-[0_0_10px_#00f3ff]"></div>
+                        <h2 id="modalTitle" class="text-2xl font-bold text-white tracking-tight">Add New Entry</h2>
+                    </div>
+                    <button onclick="toggleModal('addModal')" class="w-8 h-8 rounded-full bg-white/5 hover:bg-red-500 hover:text-white flex items-center justify-center transition-colors">&times;</button>
+                </div>
+                
+                <div class="p-6 md:p-8">
+                    
+                    <form id="movieForm" class="grid grid-cols-1 md:grid-cols-2 gap-6 relative z-0">
+                        <input type="hidden" id="entryId">
+                        
+                        <div class="md:col-span-2">
+                            <label class="block text-[10px] font-mono text-neon mb-2 uppercase tracking-widest">Title</label>
+                            <input type="text" id="title" required class="w-full glass-input rounded-xl p-4 text-lg font-bold" placeholder="e.g. Blade Runner 2049">
+                        </div>
+
+                        <div>
+                            <label class="block text-[10px] font-mono text-gray-500 mb-2 uppercase tracking-widest">Type</label>
+                            <select id="type" required class="w-full glass-input rounded-xl p-3">
+                                <option value="movie">Movie</option>
+                                <option value="series">Series</option>
+                                <option value="animation">Animation</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="block text-[10px] font-mono text-gray-500 mb-2 uppercase tracking-widest">Status</label>
+                            <select id="status" required class="w-full glass-input rounded-xl p-3">
+                                <option value="watched">Watched</option>
+                                <option value="watchlist">Watchlist</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="block text-[10px] font-mono text-gray-500 mb-2 uppercase tracking-widest">Year</label>
+                            <input type="number" id="year" class="w-full glass-input rounded-xl p-3" placeholder="2024">
+                        </div>
+
+                        <div>
+                            <label class="block text-[10px] font-mono text-gray-500 mb-2 uppercase tracking-widest">Director</label>
+                            <input type="text" id="director" required class="w-full glass-input rounded-xl p-3" placeholder="Director Name">
+                        </div>
+
+                        <div>
+                            <label class="block text-[10px] font-mono text-gray-500 mb-2 uppercase tracking-widest">Genre</label>
+                            <input type="text" id="genre" required class="w-full glass-input rounded-xl p-3" placeholder="Sci-Fi, Drama">
+                        </div>
+
+                        <div>
+                            <label class="block text-[10px] font-mono text-gray-500 mb-2 uppercase tracking-widest">Seasons</label>
+                            <input type="number" id="seasons" class="w-full glass-input rounded-xl p-3" placeholder="e.g. 1">
+                        </div>
+
+                        <div class="md:col-span-2">
+                            <label class="block text-[10px] font-mono text-gray-500 mb-2 uppercase tracking-widest">Poster Image URL</label>
+                            <input type="url" id="poster" required class="w-full glass-input rounded-xl p-3 font-mono text-xs text-neon" placeholder="https://...">
+                        </div>
+
+                        <!-- NEW TRAILER FIELD -->
+                        <div class="md:col-span-2">
+                            <label class="block text-[10px] font-mono text-[#ff0000] mb-2 uppercase tracking-widest flex items-center gap-2">
+                                <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 24 24"><path d="M19.615 3.184c-3.604-.246-11.631-.245-15.23 0-3.897.266-4.356 2.62-4.385 8.816.029 6.185.484 8.549 4.385 8.816 3.6.245 11.626.246 15.23 0 3.897-.266 4.356-2.62 4.385-8.816-.029-6.185-.484-8.549-4.385-8.816zm-10.615 12.816v-8l8 3.993-8 4.007z"/></svg>
+                                Trailer URL (Youtube)
+                            </label>
+                            <input type="url" id="trailer" class="w-full glass-input rounded-xl p-3 font-mono text-xs text-[#ff0000] border-red-500/20 focus:border-red-500 focus:shadow-[0_0_15px_rgba(255,0,0,0.2)]" placeholder="Leave empty to auto-search">
+                        </div>
+                        
+                         <div class="md:col-span-2">
+                            <label class="block text-[10px] font-mono text-gray-500 mb-2 uppercase tracking-widest">More Images (Comma Separated)</label>
+                            <input type="text" id="moreImages" class="w-full glass-input rounded-xl p-3 font-mono text-xs text-plasma" placeholder="https://..., https://...">
+                        </div>
+
+                        <div class="md:col-span-2">
+                            <label class="block text-[10px] font-mono text-gray-500 mb-2 uppercase tracking-widest">Summary</label>
+                            <textarea id="summary" rows="3" class="w-full glass-input rounded-xl p-3 text-sm leading-relaxed" placeholder="Plot synopsis..."></textarea>
+                        </div>
+
+                        <div class="md:col-span-2 flex flex-col md:flex-row justify-between items-center border-t border-white/10 pt-6 mt-2 gap-6">
+                            <div class="flex flex-col gap-2 items-center md:items-start">
+                                <span class="text-[10px] font-mono text-gray-500 uppercase">User Rating</span>
+                                <div class="star-rating-input">
+                                    <input type="radio" name="rating" value="5" id="r5"><label for="r5">&#9733;</label>
+                                    <input type="radio" name="rating" value="4" id="r4"><label for="r4">&#9733;</label>
+                                    <input type="radio" name="rating" value="3" id="r3"><label for="r3">&#9733;</label>
+                                    <input type="radio" name="rating" value="2" id="r2"><label for="r2">&#9733;</label>
+                                    <input type="radio" name="rating" value="1" id="r1"><label for="r1">&#9733;</label>
+                                </div>
+                            </div>
+                            <button type="submit" class="w-full md:w-auto bg-neon hover:bg-white text-black font-black py-4 px-10 rounded-xl shadow-[0_0_20px_rgba(0,243,255,0.4)] hover:shadow-[0_0_30px_rgba(255,255,255,0.6)] transition-all transform hover:-translate-y-1">SAVE_ENTRY</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- DETAIL MODAL WITH AMBILIGHT -->
+    <div id="detailModal" class="fixed inset-0 z-50 hidden transition-all duration-700">
+        <!-- Dynamic Ambient Background -->
+        <div id="detailAmbientBg" class="absolute inset-0 bg-black/80 backdrop-blur-3xl transition-all duration-1000 bg-cover bg-center opacity-40"></div>
+        <div class="absolute inset-0 bg-gradient-to-t from-black via-black/80 to-transparent"></div>
+        
+        <div class="absolute inset-0 flex items-center justify-center p-4 overflow-y-auto" onclick="if(event.target===this)closeDetailModal()">
+            <div id="detailContent" class="glass-panel w-full max-w-5xl rounded-[2rem] relative animate-slide-up flex flex-col md:flex-row overflow-hidden border border-white/10 shadow-[0_0_100px_rgba(0,0,0,0.8)] z-10 my-8">
+                <!-- Content injected via JS -->
+            </div>
+        </div>
+    </div>
+    
+    <!-- Gallery Modal -->
+    <div id="galleryModal" class="fixed inset-0 z-[60] bg-black flex flex-col items-center justify-center hidden">
+        <button id="closeGallery" class="absolute top-6 right-8 text-white text-5xl hover:text-neon transition-colors z-50">&times;</button>
+        <div class="flex items-center w-full justify-between px-4 md:px-12 absolute top-1/2 -translate-y-1/2 z-40 pointer-events-none">
+             <button id="prevImg" class="pointer-events-auto p-4 bg-white/5 hover:bg-neon hover:text-black rounded-full text-white backdrop-blur-md border border-white/10 transition-all transform hover:scale-110"><svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg></button>
+             <button id="nextImg" class="pointer-events-auto p-4 bg-white/5 hover:bg-neon hover:text-black rounded-full text-white backdrop-blur-md border border-white/10 transition-all transform hover:scale-110"><svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg></button>
+        </div>
+        <img id="mainGalleryImg" src="" class="max-h-[85vh] max-w-[90vw] object-contain rounded-lg shadow-[0_0_50px_rgba(0,0,0,0.8)] z-30">
+        <div id="galleryIndicators" class="absolute bottom-8 flex gap-3 z-40"></div>
+    </div>
+
+    <!-- Random Picker Modal -->
+    <div id="randomModal" class="fixed inset-0 z-[70] hidden flex items-center justify-center bg-black/90 backdrop-blur-xl">
+        <div class="text-center w-full max-w-lg mx-4 flex flex-col items-center">
+            <h2 class="text-neon font-mono text-2xl mb-8 animate-pulse tracking-[0.2em]">CALCULATING PROBABILITY...</h2>
+            <!-- Removed scale-125, added specific width constraints -->
+            <div id="randomCardContainer" class="transform transition-all duration-300 w-64 md:w-72 mx-auto"></div>
+            
+            <button onclick="closeRandomizer()" class="mt-10 bg-alert/10 hover:bg-alert text-alert hover:text-white border border-alert/30 px-8 py-3 rounded-xl font-mono text-xs font-bold tracking-widest transition-all shadow-[0_0_15px_rgba(255,0,60,0.1)] hover:shadow-[0_0_25px_rgba(255,0,60,0.4)]">
+                ABORT SEQUENCE
+            </button>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-8 left-1/2 -translate-x-1/2 glass-panel px-8 py-4 rounded-2xl shadow-[0_0_30px_rgba(0,243,255,0.2)] border border-neon/30 text-white font-medium flex items-center gap-4 translate-y-32 opacity-0 transition-all duration-500 z-[80]">
+        <div class="w-3 h-3 rounded-full bg-neon animate-pulse shadow-[0_0_10px_#00f3ff]"></div>
+        <span id="toastMsg" class="font-mono text-sm tracking-wide">SYSTEM UPDATED</span>
+    </div>
+
+    <script>
+        // --- SOUND SYSTEM ---
+        let soundEnabled = false;
+        const soundCtx = new (window.AudioContext || window.webkitAudioContext)();
+        
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            document.getElementById('soundText').innerText = soundEnabled ? "AUDIO: ON" : "AUDIO: OFF";
+            document.querySelectorAll('.sound-bar-visual').forEach(el => el.style.animationPlayState = soundEnabled ? 'running' : 'paused');
+            if(soundEnabled) playTone(600, 0.1); // Activation chirp
+        }
+        
+        // Simple oscillator beep for interaction feedback
+        function playTone(freq, duration, type = 'sine') {
+            if(!soundEnabled) return;
+            const osc = soundCtx.createOscillator();
+            const gain = soundCtx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, soundCtx.currentTime);
+            gain.gain.setValueAtTime(0.05, soundCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, soundCtx.currentTime + duration);
+            osc.connect(gain);
+            gain.connect(soundCtx.destination);
+            osc.start();
+            osc.stop(soundCtx.currentTime + duration);
+        }
+
+        function playHover() { playTone(200, 0.1, 'triangle'); }
+        function playClick() { playTone(800, 0.15, 'square'); }
+
+        // --- CINE-OS BOOT SEQUENCE & RABBIT WELCOME ---
+        window.onload = () => {
+            document.querySelectorAll('.sound-bar-visual').forEach(el => el.style.animationPlayState = 'paused');
+            
+            // --- 1. RABBIT SEQUENCE ---
+            const rabbitOverlay = document.getElementById('rabbitOverlay');
+            
+            // Allow rabbit animation to play, then transition directly to app
+            setTimeout(() => {
+                rabbitOverlay.style.opacity = '0';
+                
+                // Remove rabbit and start app immediately (Skipping loading bar)
+                setTimeout(() => {
+                    rabbitOverlay.remove();
+                    initParticles(); // Start canvas
+                }, 1000); // Wait for rabbit fade out
+
+            }, 2500); // Duration of rabbit welcome
+        };
+
+        // --- INTERACTIVE NEURAL BACKGROUND ---
+        function initParticles() {
+            const canvas = document.getElementById('bgCanvas');
+            const ctx = canvas.getContext('2d');
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+
+            let particles = [];
+            const particleCount = 60; // Performance friendly count
+
+            class Particle {
+                constructor() {
+                    this.x = Math.random() * canvas.width;
+                    this.y = Math.random() * canvas.height;
+                    this.vx = (Math.random() - 0.5) * 0.5;
+                    this.vy = (Math.random() - 0.5) * 0.5;
+                    this.size = Math.random() * 2;
+                }
+                update() {
+                    this.x += this.vx;
+                    this.y += this.vy;
+                    if(this.x < 0 || this.x > canvas.width) this.vx *= -1;
+                    if(this.y < 0 || this.y > canvas.height) this.vy *= -1;
+                }
+                draw() {
+                    ctx.fillStyle = 'rgba(0, 243, 255, 0.3)';
+                    ctx.beginPath();
+                    ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+
+            for(let i=0; i<particleCount; i++) particles.push(new Particle());
+
+            let mouse = { x: null, y: null };
+            window.addEventListener('mousemove', e => {
+                mouse.x = e.x;
+                mouse.y = e.y;
+            });
+
+            function animate() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                
+                particles.forEach(p => {
+                    p.update();
+                    p.draw();
+                    
+                    // Connect particles near each other
+                    particles.forEach(p2 => {
+                        const dx = p.x - p2.x;
+                        const dy = p.y - p2.y;
+                        const dist = Math.sqrt(dx*dx + dy*dy);
+                        if(dist < 100) {
+                            ctx.strokeStyle = `rgba(0, 243, 255, ${0.1 - dist/1000})`;
+                            ctx.lineWidth = 1;
+                            ctx.beginPath();
+                            ctx.moveTo(p.x, p.y);
+                            ctx.lineTo(p2.x, p2.y);
+                            ctx.stroke();
+                        }
+                    });
+
+                    // Connect to mouse
+                    if(mouse.x) {
+                        const dx = p.x - mouse.x;
+                        const dy = p.y - mouse.y;
+                        const dist = Math.sqrt(dx*dx + dy*dy);
+                        if(dist < 200) {
+                            ctx.strokeStyle = `rgba(188, 19, 254, ${0.2 - dist/1000})`;
+                            ctx.beginPath();
+                            ctx.moveTo(p.x, p.y);
+                            ctx.lineTo(mouse.x, mouse.y);
+                            ctx.stroke();
+                        }
+                    }
+                });
+                requestAnimationFrame(animate);
+            }
+            animate();
+            
+            window.addEventListener('resize', () => {
+                canvas.width = window.innerWidth;
+                canvas.height = window.innerHeight;
+            });
+        }
+
+        // --- VOICE SEARCH (A.I.) ---
+        function startVoiceSearch() {
+            playClick();
+            if (!('webkitSpeechRecognition' in window)) {
+                showToast("VOICE MODULE NOT SUPPORTED");
+                return;
+            }
+            const recognition = new webkitSpeechRecognition();
+            recognition.lang = 'en-US';
+            const btn = document.getElementById('voiceBtn');
+            btn.classList.add('text-alert', 'animate-pulse');
+            
+            recognition.onresult = (event) => {
+                const text = event.results[0][0].transcript;
+                document.getElementById('searchInput').value = text;
+                showToast(`COMMAND: "${text.toUpperCase()}"`);
+                render();
+                btn.classList.remove('text-alert', 'animate-pulse');
+            };
+            
+            recognition.onerror = () => {
+                btn.classList.remove('text-alert', 'animate-pulse');
+                showToast("VOICE INPUT FAILED");
+            };
+            
+            recognition.start();
+        }
+
+        // --- DATA LOGIC ---
+        let movies = [];
+        let activeFilter = 'all';
+
+        const els = {
+            collection: document.getElementById('movieCollection'),
+            form: document.getElementById('movieForm'),
+            search: document.getElementById('searchInput'),
+            genreSelect: document.getElementById('genreSelect'),
+            sortSelect: document.getElementById('sortSelect'),
+            statusSelect: document.getElementById('statusSelect'),
+            filterContainer: document.getElementById('filter-container'),
+            modalTitle: document.getElementById('modalTitle'),
+            emptyState: document.getElementById('emptyState'),
+            gallery: {
+                modal: document.getElementById('galleryModal'),
+                img: document.getElementById('mainGalleryImg'),
+                next: document.getElementById('nextImg'),
+                prev: document.getElementById('prevImg'),
+                close: document.getElementById('closeGallery'),
+                indicators: document.getElementById('galleryIndicators')
+            }
+        };
+
+        document.addEventListener('DOMContentLoaded', () => {
+            loadMovies();
+            setupEventListeners();
+        });
+
+        function loadMovies() {
+            const data = localStorage.getItem('cinevault_db_v2'); 
+            if(data) {
+                // Parse and Fix: Ensure all items have a createdAt for proper sorting
+                // If createdAt is missing (due to previous bug), use the ID (if timestamp-like) or current time
+                movies = JSON.parse(data).map(m => ({
+                    ...m,
+                    createdAt: m.createdAt || (typeof m.id === 'number' ? m.id : Date.now())
+                }));
+            } else {
+                const oldData = localStorage.getItem('cinevault_db');
+                if(oldData) {
+                    movies = JSON.parse(oldData).map(m => ({
+                        ...m, 
+                        status: 'watched',
+                        createdAt: m.createdAt || Date.now()
+                    }));
+                    saveMovies();
+                }
+            }
+            render();
+            updateStats();
+        }
+
+        function saveMovies() {
+            localStorage.setItem('cinevault_db_v2', JSON.stringify(movies));
+            render();
+            updateStats();
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastMsg').innerText = msg;
+            toast.classList.remove('translate-y-32', 'opacity-0');
+            setTimeout(() => toast.classList.add('translate-y-32', 'opacity-0'), 3000);
+        }
+
+        function updateStats() {
+            document.getElementById('statTotal').innerText = movies.length;
+            document.getElementById('statWatched').innerText = movies.filter(m => m.status === 'watched').length;
+            document.getElementById('statWatchlist').innerText = movies.filter(m => m.status === 'watchlist').length;
+            
+            const ratedMovies = movies.filter(m => m.rating > 0);
+            const avg = ratedMovies.length ? (ratedMovies.reduce((a,b)=>a+parseInt(b.rating),0) / ratedMovies.length).toFixed(1) : "0.0";
+            document.getElementById('statAvgRating').innerText = avg;
+
+            // New: Type Stats Breakdown
+            const mCount = movies.filter(m => m.type === 'movie').length;
+            const sCount = movies.filter(m => m.type === 'series').length;
+            const aCount = movies.filter(m => m.type === 'animation').length;
+
+            document.getElementById('statTypeMovie').innerText = mCount;
+            document.getElementById('statTypeSeries').innerText = sCount;
+            document.getElementById('statTypeAnime').innerText = aCount;
+
+            // Update Filter Buttons with Counts
+            document.querySelector('button[data-filter="all"]').innerText = `All (${movies.length})`;
+            document.querySelector('button[data-filter="movie"]').innerText = `Movies (${mCount})`;
+            document.querySelector('button[data-filter="series"]').innerText = `Series (${sCount})`;
+            document.querySelector('button[data-filter="animation"]').innerText = `Anime (${aCount})`;
+        }
+
+        // --- RANDOMIZER ---
+        let spinInterval; // Global variable to control the loop
+
+        window.randomPick = () => {
+            playClick();
+            if(movies.length === 0) return showToast("DATABASE EMPTY");
+            
+            const modal = document.getElementById('randomModal');
+            const container = document.getElementById('randomCardContainer');
+            modal.classList.remove('hidden');
+            
+            // Clear any existing interval to prevent overlapping loops
+            if (spinInterval) clearInterval(spinInterval);
+
+            let cycles = 0;
+            const maxCycles = 25;
+            
+            spinInterval = setInterval(() => {
+                const randomMovie = movies[Math.floor(Math.random() * movies.length)];
+                container.innerHTML = createCardHTML(randomMovie, false);
+                playTone(100 + (cycles*20), 0.05); // Escalating pitch
+                cycles++;
+                
+                if(cycles >= maxCycles) {
+                    clearInterval(spinInterval);
+                    spinInterval = null;
+                    container.classList.add('brightness-150');
+                    setTimeout(() => container.classList.remove('brightness-150'), 200);
+                    playTone(800, 0.4, 'square'); // Success sound
+                }
+            }, 80);
+        };
+
+        window.closeRandomizer = () => {
+            playClick();
+            const modal = document.getElementById('randomModal');
+            modal.classList.add('hidden');
+            
+            // Stop the spinning immediately
+            if (spinInterval) {
+                clearInterval(spinInterval);
+                spinInterval = null;
+            }
+        };
+
+        // --- 3D TILT ---
+        function initTilt(card) {
+            card.addEventListener('mouseenter', () => playHover());
+            card.addEventListener('mousemove', (e) => {
+                const rect = card.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+                const rotateX = ((y - rect.height/2) / rect.height/2) * -15;
+                const rotateY = ((x - rect.width/2) / rect.width/2) * 15;
+                card.style.transform = `rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale(1.05)`;
+            });
+            card.addEventListener('mouseleave', () => {
+                card.style.transform = 'rotateX(0) rotateY(0) scale(1)';
+            });
+        }
+
+        // --- MODALS ---
+        window.toggleModal = (modalId) => {
+            playClick();
+            const modal = document.getElementById(modalId);
+            if (modal.classList.contains('hidden')) {
+                modal.classList.remove('hidden');
+                if (modalId === 'addModal') {
+                    els.form.reset();
+                    document.getElementById('entryId').value = '';
+                    els.modalTitle.innerText = "Add New Entry";
+                    document.getElementById('status').value = 'watched';
+                }
+            } else {
+                modal.classList.add('hidden');
+            }
+        }
+
+        window.closeDetailModal = () => {
+            playClick();
+            document.getElementById('detailModal').classList.add('hidden');
+        }
+
+        // --- CRUD ---
+        els.form.onsubmit = (e) => {
+            e.preventDefault();
+            playClick();
+            const f = e.target;
+            const id = document.getElementById('entryId').value;
+            
+            // Fix: Do not set createdAt here if editing to prevent overwriting with undefined
+            const entryData = {
+                id: id ? parseInt(id) : Date.now(),
+                title: f.title.value,
+                type: f.type.value,
+                status: f.status.value,
+                year: f.year.value,
+                director: f.director.value,
+                genre: f.genre.value,
+                seasons: f.seasons.value,
+                poster: f.poster.value,
+                trailer: f.trailer.value, // NEW: Save trailer URL
+                moreImages: f.moreImages.value.split(',').map(s => s.trim()).filter(Boolean),
+                summary: f.summary.value,
+                rating: f.querySelector('input[name="rating"]:checked')?.value || 0
+            };
+
+            // Fix: Only add new timestamp if it's a completely new entry
+            if (!id) {
+                entryData.createdAt = Date.now();
+            }
+
+            if (id) {
+                const index = movies.findIndex(m => m.id == id);
+                // When editing, spread old data first, then new data
+                // This preserves the original createdAt from the old object since entryData doesn't have it
+                movies[index] = { ...movies[index], ...entryData };
+                showToast(`ENTRY MODIFIED: ${entryData.title.toUpperCase()}`);
+            } else {
+                movies.unshift(entryData);
+                showToast(`ENTRY ADDED: ${entryData.title.toUpperCase()}`);
+            }
+
+            saveMovies();
+            toggleModal('addModal');
+            closeDetailModal();
+        };
+
+        window.deleteMovie = (id) => {
+            playClick();
+            if (confirm('CONFIRM DELETION: This action cannot be undone.')) {
+                movies = movies.filter(m => m.id !== id);
+                saveMovies();
+                closeDetailModal();
+                showToast('ENTRY PURGED');
+            }
+        };
+
+        window.editMovie = (id) => {
+            playClick();
+            const m = movies.find(m => m.id === id);
+            if (!m) return;
+            
+            // Fix: Open modal first so the reset logic in toggleModal doesn't wipe our edit data
+            closeDetailModal();
+            toggleModal('addModal');
+
+            document.getElementById('entryId').value = m.id;
+            document.getElementById('title').value = m.title;
+            document.getElementById('type').value = m.type;
+            document.getElementById('status').value = m.status || 'watched';
+            document.getElementById('year').value = m.year;
+            document.getElementById('director').value = m.director;
+            document.getElementById('genre').value = m.genre;
+            document.getElementById('seasons').value = m.seasons || '';
+            document.getElementById('poster').value = m.poster;
+            document.getElementById('trailer').value = m.trailer || ''; // NEW: Populate trailer
+            document.getElementById('moreImages').value = m.moreImages ? m.moreImages.join(', ') : '';
+            document.getElementById('summary').value = m.summary;
+            
+            // Reset ratings first (handled by toggleModal reset), then check the correct one
+            const rRadio = document.querySelector(`input[name="rating"][value="${m.rating}"]`);
+            if (rRadio) rRadio.checked = true;
+            
+            els.modalTitle.innerText = "Edit Entry";
+        };
+
+        // --- NEW: TRAILER LOGIC ---
+        window.watchTrailer = (title, url) => {
+            // FIX: Open window FIRST to satisfy mobile browser "user gesture" requirements for popups
+            // Playing sound first might delay execution or throw errors if audio context is locked
+            if (url) {
+                // Open saved URL
+                window.open(url, '_blank');
+            } else {
+                // Intelligent search fallback
+                const query = encodeURIComponent(title + " trailer");
+                window.open(`https://www.youtube.com/results?search_query=${query}`, '_blank');
+            }
+            
+            // Play sound after action is initiated
+            setTimeout(() => playClick(), 100); 
+        }
+
+        // --- RENDER ---
+        function createCardHTML(m, attachEvents = true) {
+            const statusBadge = m.status === 'watchlist' 
+                ? `<span class="px-2 py-0.5 rounded bg-plasma/20 text-plasma border border-plasma/30 text-[9px] font-mono uppercase tracking-widest">Planned</span>` 
+                : `<span class="px-2 py-0.5 rounded bg-success/20 text-success border border-success/30 text-[9px] font-mono uppercase tracking-widest">Watched</span>`;
+
+            return `
+                <div class="movie-card-container h-full">
+                    <div class="movie-card group relative bg-[#0f0f13] rounded-xl overflow-hidden cursor-pointer h-full border border-white/5" onclick="openDetail(${m.id}); playClick();">
+                        <div class="aspect-[2/3] w-full relative overflow-hidden bg-black">
+                            <img src="${m.poster}" class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110 opacity-90 group-hover:opacity-100" loading="lazy" onerror="this.src='https://placehold.co/400x600/101010/FFF?text=No+Signal'">
+                            <!-- Gradient at bottom to make text readable -->
+                            <div class="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#0f0f13] to-transparent"></div>
+                            <div class="absolute top-2 left-2 flex flex-col gap-1 items-start">
+                                <span class="px-2 py-0.5 rounded bg-black/60 backdrop-blur text-[9px] font-mono uppercase tracking-widest text-white border border-white/10 shadow-xl">${m.type}</span>
+                                ${statusBadge}
+                            </div>
+                        </div>
+                        <div class="p-4 relative flex flex-col justify-end h-auto -mt-20 z-10 pointer-events-none">
+                            <h3 class="font-bold text-base leading-tight text-white mb-1 line-clamp-2 drop-shadow-lg">${m.title}</h3>
+                            <div class="flex justify-between items-center text-xs text-gray-400 font-mono mt-1">
+                                <span>${m.year}</span>
+                                <div class="flex text-yellow-400 gap-0.5"><span>★</span><span>${m.rating}</span></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function render() {
+            let filtered = [...movies];
+            if (activeFilter !== 'all') filtered = filtered.filter(m => m.type === activeFilter);
+            const term = els.search.value.toLowerCase();
+            if (term) filtered = filtered.filter(m => m.title.toLowerCase().includes(term) || m.director.toLowerCase().includes(term));
+            const genre = els.genreSelect.value;
+            if (genre !== 'all') filtered = filtered.filter(m => m.genre.toLowerCase().includes(genre.toLowerCase()));
+            const status = els.statusSelect.value;
+            if (status !== 'all') filtered = filtered.filter(m => (m.status || 'watched') === status);
+
+            const sortMode = els.sortSelect.value;
+            filtered.sort((a, b) => {
+                if (sortMode === 'newest_added') return (b.createdAt || 0) - (a.createdAt || 0);
+                if (sortMode === 'year_desc') return b.year - a.year;
+                if (sortMode === 'rating_desc') return b.rating - a.rating;
+                if (sortMode === 'title_asc') return a.title.localeCompare(b.title);
+                return 0;
+            });
+
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                if (btn.dataset.filter === activeFilter) {
+                    btn.classList.add('bg-neon', 'text-black', 'border-neon', 'font-bold');
+                    btn.classList.remove('bg-black/40', 'text-gray-400', 'border-white/10');
+                } else {
+                    btn.classList.remove('bg-neon', 'text-black', 'border-neon', 'font-bold');
+                    btn.classList.add('bg-black/40', 'text-gray-400', 'border-white/10');
+                }
+            });
+
+            if (filtered.length === 0) {
+                els.collection.innerHTML = '';
+                els.emptyState.classList.remove('hidden');
+                return;
+            } else {
+                els.emptyState.classList.add('hidden');
+            }
+
+            els.collection.innerHTML = filtered.map((m, index) => 
+                `<div class="stagger-in h-full" style="animation-delay: ${index * 50}ms">${createCardHTML(m)}</div>`
+            ).join('');
+
+            document.querySelectorAll('.movie-card').forEach(initTilt);
+        }
+
+        // --- DETAIL VIEW ---
+        window.openDetail = (id) => {
+            const m = movies.find(mov => mov.id === id);
+            if (!m) return;
+            
+            // Set Ambilight Background
+            const bg = document.getElementById('detailAmbientBg');
+            bg.style.backgroundImage = `url('${m.poster}')`;
+
+            const stars = '★'.repeat(m.rating) + '☆'.repeat(5 - m.rating);
+            const isWatchlist = m.status === 'watchlist';
+
+            const detailHTML = `
+                <div class="w-full md:w-[40%] relative h-48 md:h-auto md:min-h-[400px] group cursor-pointer" onclick="viewPoster('${m.poster}')">
+                    <!-- RESTORED: object-cover for full bleed image, no black bars -->
+                    <img src="${m.poster}" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" onerror="this.src='https://placehold.co/400x600/101010/FFF?text=No+Signal'">
+                    
+                    <!-- Zoom Overlay -->
+                    <div class="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center z-20">
+                        <svg class="w-12 h-12 text-neon drop-shadow-[0_0_10px_rgba(0,0,0,0.8)] transform scale-90 group-hover:scale-100 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v3m0 0v3m0-3h3m-3 0H7"/></svg>
+                    </div>
+
+                    <!-- Adjusted gradient to be very subtle on top, stronger on bottom -->
+                    <div class="absolute inset-0 bg-gradient-to-t md:bg-gradient-to-r from-black via-transparent to-transparent opacity-80 pointer-events-none z-10"></div>
+                </div>
+                <div class="p-6 md:p-12 flex flex-col justify-between flex-1 bg-[#0a0a0f] relative overflow-hidden">
+                    <div class="absolute top-0 right-0 p-6 md:p-12 opacity-10 font-black text-6xl md:text-9xl text-white pointer-events-none select-none truncate max-w-full">${m.year}</div>
+                    <div class="relative z-10">
+                        <div class="flex justify-between items-start mb-3 md:mb-6">
+                            <div>
+                                <h2 class="text-2xl md:text-6xl font-black text-transparent bg-clip-text bg-gradient-to-r from-white to-gray-500 mb-1 leading-tight">${m.title}</h2>
+                                <div class="flex flex-wrap gap-2 md:gap-4 items-center text-[10px] md:text-sm font-mono text-gray-400 mt-2 md:mt-4">
+                                    <span class="px-2 md:px-3 py-0.5 md:py-1 border border-white/20 rounded text-neon uppercase bg-neon/5">${m.type}</span>
+                                    <span class="px-2 md:px-3 py-0.5 md:py-1 border border-white/20 rounded ${isWatchlist ? 'text-plasma bg-plasma/5' : 'text-success bg-success/5'} uppercase">${isWatchlist ? 'Planning' : 'Watched'}</span>
+                                    <span>${m.year}</span>
+                                    <span class="text-gray-600">|</span>
+                                    <span>${m.director}</span>
+                                    ${m.seasons ? `<span class="text-gray-600">|</span> <span>${m.seasons} Seasons</span>` : ''}
+                                </div>
+                            </div>
+                            <button onclick="closeDetailModal()" class="p-2 md:p-3 rounded-full hover:bg-white/10 text-gray-500 hover:text-white transition-colors">
+                                <svg class="w-6 h-6 md:w-8 md:h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                            </button>
+                        </div>
+
+                        <div class="flex items-center gap-2 md:gap-3 text-yellow-400 text-lg md:text-2xl mb-4 md:mb-8 bg-white/5 w-fit px-3 md:px-4 py-1.5 md:py-2 rounded-lg border border-white/5">
+                            ${stars} <span class="text-gray-500 text-xs md:text-sm ml-2 font-mono">(${m.rating}/5)</span>
+                        </div>
+
+                        <div class="mb-4 md:mb-8">
+                            <h4 class="text-[10px] md:text-xs font-mono text-neon uppercase tracking-widest mb-2 md:mb-3 flex items-center gap-2">
+                                <span class="w-1.5 h-1.5 md:w-2 md:h-2 bg-neon rounded-full animate-pulse"></span> Synopsis
+                            </h4>
+                            <p class="text-gray-300 leading-relaxed text-xs md:text-lg font-light border-l-2 border-white/10 pl-3 md:pl-4">${m.summary || 'No summary available for this entry.'}</p>
+                        </div>
+
+                        <div class="mb-4 md:mb-8">
+                            <h4 class="text-[10px] md:text-xs font-mono text-gray-500 uppercase tracking-widest mb-2 md:mb-3">Genre</h4>
+                            <div class="flex flex-wrap gap-2">
+                                ${m.genre.split(',').map(g => `<span class="px-2 md:px-4 py-1 md:py-1.5 bg-white/5 hover:bg-white/10 transition-colors border border-white/5 rounded-full text-[10px] md:text-sm text-gray-300">${g.trim()}</span>`).join('')}
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Action Bar -->
+                    <div class="flex flex-col gap-4 pt-4 md:pt-8 border-t border-white/10 mt-2 md:mt-4 relative z-10">
+                        
+                        <!-- ADVANCED TRAILER BUTTON -->
+                        <button onclick="watchTrailer('${m.title.replace(/'/g, "\\'")}', '${m.trailer || ''}')" class="group relative overflow-hidden bg-gradient-to-r from-[#ff0000] to-[#990000] text-white font-black py-4 px-8 rounded-xl shadow-[0_0_30px_rgba(255,0,0,0.5)] border border-white/20 hover:scale-[1.02] transition-all duration-300 w-full flex items-center justify-center gap-3">
+                            <div class="absolute inset-0 bg-white/20 translate-y-full group-hover:translate-y-0 transition-transform duration-300 skew-y-12"></div>
+                            <div class="absolute inset-0 bg-[url('https://grainy-gradients.vercel.app/noise.svg')] opacity-20"></div>
+                            <svg class="w-6 h-6 animate-pulse relative z-10" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                            <span class="relative z-10 tracking-widest text-lg">WATCH TRAILER</span>
+                        </button>
+
+                        <div class="flex flex-col md:flex-row gap-2 md:gap-4">
+                            ${m.moreImages && m.moreImages.length > 0 
+                                ? `<button onclick="startGallery(${m.id})" class="flex-1 bg-neon/10 text-neon border border-neon/30 hover:bg-neon hover:text-black hover:shadow-[0_0_20px_#00f3ff] font-bold py-2.5 md:py-4 rounded-xl transition-all flex justify-center items-center gap-2 text-sm md:text-base">
+                                    <svg class="w-4 h-4 md:w-5 md:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg> GALLERY
+                                   </button>` 
+                                : ''}
+                            
+                            <button onclick="editMovie(${m.id})" class="flex-1 bg-white/5 hover:bg-white/10 border border-white/10 text-white font-bold py-2.5 md:py-4 rounded-xl transition-all text-sm md:text-base">EDIT</button>
+                            
+                            <!-- UPDATED DELETE BUTTON (SAME SIZE AS EDIT) -->
+                            <button onclick="deleteMovie(${m.id})" class="flex-1 bg-red-500/5 text-red-500 border border-red-500/20 hover:bg-red-500 hover:text-white rounded-xl transition-all group py-2.5 md:py-4 flex justify-center items-center">
+                                <svg class="w-4 h-4 md:w-5 md:h-5 group-hover:scale-110 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            document.getElementById('detailContent').innerHTML = detailHTML;
+            document.getElementById('detailModal').classList.remove('hidden');
+        };
+
+        // --- GALLERY ---
+        let currentGalleryImages = [], currentGalleryIndex = 0;
+        
+        window.startGallery = (id) => {
+            playClick();
+            const m = movies.find(mov => mov.id === id);
+            if(!m || !m.moreImages || m.moreImages.length === 0) return;
+            currentGalleryImages = m.moreImages;
+            currentGalleryIndex = 0;
+            updateGalleryUI();
+            els.gallery.modal.classList.remove('hidden');
+            document.addEventListener('keydown', handleGalleryKeys);
+        };
+
+        window.viewPoster = (url) => {
+            playClick();
+            if(!url) return;
+            currentGalleryImages = [url];
+            currentGalleryIndex = 0;
+            updateGalleryUI();
+            els.gallery.modal.classList.remove('hidden');
+            document.addEventListener('keydown', handleGalleryKeys);
+        };
+
+        function updateGalleryUI() {
+            els.gallery.img.style.opacity = '0';
+            
+            // Check if we have multiple images to determine if controls should be shown
+            const hasMultiple = currentGalleryImages.length > 1;
+            
+            // Toggle Controls
+            els.gallery.next.parentElement.style.display = hasMultiple ? 'flex' : 'none';
+            els.gallery.indicators.style.display = hasMultiple ? 'flex' : 'none';
+
+            setTimeout(() => {
+                els.gallery.img.src = currentGalleryImages[currentGalleryIndex];
+                els.gallery.img.onload = () => { els.gallery.img.style.opacity = '1'; };
+                
+                if (hasMultiple) {
+                    els.gallery.indicators.innerHTML = currentGalleryImages.map((_, i) => `<div class="h-1 rounded-full transition-all duration-300 ${i === currentGalleryIndex ? 'bg-neon w-8 shadow-[0_0_10px_#00f3ff]' : 'bg-white/20 w-4'}"></div>`).join('');
+                } else {
+                    els.gallery.indicators.innerHTML = '';
+                }
+            }, 200);
+        }
+        
+        const nextGalleryImg = () => { if (currentGalleryIndex < currentGalleryImages.length - 1) { currentGalleryIndex++; updateGalleryUI(); playClick(); } };
+        const prevGalleryImg = () => { if (currentGalleryIndex > 0) { currentGalleryIndex--; updateGalleryUI(); playClick(); } };
+        const closeGallery = () => { els.gallery.modal.classList.add('hidden'); document.removeEventListener('keydown', handleGalleryKeys); playClick(); };
+        const handleGalleryKeys = (e) => { if(e.key === 'ArrowRight') nextGalleryImg(); if(e.key === 'ArrowLeft') prevGalleryImg(); if(e.key === 'Escape') closeGallery(); };
+
+        // --- EVENTS ---
+        function setupEventListeners() {
+            els.filterContainer.addEventListener('click', (e) => {
+                const btn = e.target.closest('.filter-btn');
+                if (btn) {
+                    playClick();
+                    activeFilter = btn.dataset.filter;
+                    render();
+                }
+            });
+            els.search.addEventListener('input', render);
+            els.genreSelect.addEventListener('change', () => { playClick(); render(); });
+            els.sortSelect.addEventListener('change', () => { playClick(); render(); });
+            els.statusSelect.addEventListener('change', () => { playClick(); render(); });
+            els.gallery.next.onclick = nextGalleryImg;
+            els.gallery.prev.onclick = prevGalleryImg;
+            els.gallery.close.onclick = closeGallery;
+
+            document.getElementById('exportBtn').onclick = () => {
+                playClick();
+                const blob = new Blob([JSON.stringify(movies, null, 2)], {type : 'application/json'});
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `cinevault_v3_backup_${new Date().toISOString().slice(0,10)}.json`;
+                a.click();
+                showToast("ARCHIVE EXPORTED");
+            };
+            document.getElementById('importBtn').onclick = () => { playClick(); document.getElementById('importFile').click(); };
+            document.getElementById('importFile').onchange = (e) => {
+                const file = e.target.files[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    try {
+                        const imported = JSON.parse(ev.target.result);
+                        if (Array.isArray(imported)) {
+                            // Import fix: Ensure imported data has createdAt
+                            movies = imported.map(m => ({
+                                ...m, 
+                                status: m.status || 'watched',
+                                createdAt: m.createdAt || m.id || Date.now()
+                            })); 
+                            saveMovies();
+                            showToast("ARCHIVE RESTORED");
+                        } else { showToast("ERROR: INVALID FORMAT"); }
+                    } catch (err) { showToast("ERROR: CORRUPTED DATA"); }
+                };
+                reader.readAsText(file);
+            };
+        }
+    </script>
+</body>
+</html>
