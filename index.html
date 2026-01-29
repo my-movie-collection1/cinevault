@@ -318,7 +318,8 @@
                 <button data-filter="all" onmouseenter="playHover()" class="filter-btn active px-6 py-1.5 rounded-full border border-white/10 bg-black/40 text-[10px] font-mono uppercase tracking-widest hover:bg-neon/10 hover:border-neon/50 hover:text-white transition-all text-gray-400">All</button>
                 <button data-filter="movie" onmouseenter="playHover()" class="filter-btn px-6 py-1.5 rounded-full border border-white/10 bg-black/40 text-[10px] font-mono uppercase tracking-widest hover:bg-neon/10 hover:border-neon/50 hover:text-white transition-all text-gray-400">Movies</button>
                 <button data-filter="series" onmouseenter="playHover()" class="filter-btn px-6 py-1.5 rounded-full border border-white/10 bg-black/40 text-[10px] font-mono uppercase tracking-widest hover:bg-neon/10 hover:border-neon/50 hover:text-white transition-all text-gray-400">Series</button>
-                <button data-filter="animation" onmouseenter="playHover()" class="filter-btn px-6 py-1.5 rounded-full border border-white/10 bg-black/40 text-[10px] font-mono uppercase tracking-widest hover:bg-neon/10 hover:border-neon/50 hover:text-white transition-all text-gray-400">Anime</button>
+                <!-- CHANGED FROM ANIME TO ANIMATION -->
+                <button data-filter="animation" onmouseenter="playHover()" class="filter-btn px-6 py-1.5 rounded-full border border-white/10 bg-black/40 text-[10px] font-mono uppercase tracking-widest hover:bg-neon/10 hover:border-neon/50 hover:text-white transition-all text-gray-400">Animation</button>
             </div>
         </div>
 
@@ -362,7 +363,8 @@
                  </div>
                  <div class="glass-panel p-4 rounded-2xl text-center group hover:border-white/20 transition-colors">
                      <div class="text-2xl font-bold text-gray-200 mb-1" id="statTypeAnime">0</div>
-                     <div class="text-[10px] text-gray-500 font-mono uppercase tracking-wider">Anime</div>
+                     <!-- CHANGED FROM ANIME TO ANIMATION -->
+                     <div class="text-[10px] text-gray-500 font-mono uppercase tracking-wider">Animation</div>
                  </div>
              </div>
         </div>
@@ -776,7 +778,9 @@
             document.querySelector('button[data-filter="all"]').innerText = `All (${movies.length})`;
             document.querySelector('button[data-filter="movie"]').innerText = `Movies (${mCount})`;
             document.querySelector('button[data-filter="series"]').innerText = `Series (${sCount})`;
-            document.querySelector('button[data-filter="animation"]').innerText = `Anime (${aCount})`;
+            
+            // CHANGED FROM ANIME TO ANIMATION
+            document.querySelector('button[data-filter="animation"]').innerText = `Animation (${aCount})`;
         }
 
         // --- RANDOMIZER ---
